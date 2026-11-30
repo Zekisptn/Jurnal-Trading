@@ -143,7 +143,11 @@ private fun JournalListLayout(
                         verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         items(content.entries, key = { it.id }) { entry ->
-                            JournalEntryCard(entry = entry, onClick = { onOpenEntry(entry.id) })
+                            JournalEntryCard(
+                                entry = entry,
+                                onClick = { onOpenEntry(entry.id) },
+                                livePrice = content.livePrices[entry.stockCode]
+                            )
                         }
                     }
                 }

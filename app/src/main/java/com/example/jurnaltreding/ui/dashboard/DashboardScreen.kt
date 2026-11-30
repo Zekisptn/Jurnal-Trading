@@ -38,20 +38,29 @@ import com.example.jurnaltreding.ui.components.LoadingState
 import com.example.jurnaltreding.ui.components.ProfitLossText
 import com.example.jurnaltreding.ui.theme.JurnalTredingTheme
 import com.example.jurnaltreding.util.JournalStats
+import com.example.jurnaltreding.util.calculateEmotionInsights
 import com.example.jurnaltreding.util.calculateStats
+import com.example.jurnaltreding.util.emotionHighlight
 import com.example.jurnaltreding.util.formatPercent
 
 @Composable
 fun DashboardScreen(
     viewModel: DashboardViewModel,
+    quotesViewModel: StockQuotesViewModel,
     onAddEntry: () -> Unit,
     onOpenEntry: (Long) -> Unit,
     onSeeAllEntries: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val quotesState by quotesViewModel.uiState.collectAsStateWithLifecycle()
     DashboardContent(
         uiState = uiState,
+        quotesState = quotesState,
         onRetry = viewModel::load,
+        onRefreshQuotes = {
+            quotesViewModel.load()
+            viewModel.refreshPrices()
+        },
         onAddEntry = onAddEntry,
         onOpenEntry = onOpenEntry,
         onSeeAllEntries = onSeeAllEntries
@@ -62,7 +71,9 @@ fun DashboardScreen(
 @Composable
 private fun DashboardContent(
     uiState: DashboardUiState,
+    quotesState: StockQuotesUiState,
     onRetry: () -> Unit,
+    onRefreshQuotes: () -> Unit,
     onAddEntry: () -> Unit,
     onOpenEntry: (Long) -> Unit,
     onSeeAllEntries: () -> Unit
@@ -103,6 +114,8 @@ private fun DashboardContent(
             } else {
                 DashboardSummary(
                     state = uiState,
+                    quotesState = quotesState,
+                    onRefreshQuotes = onRefreshQuotes,
                     onOpenEntry = onOpenEntry,
                     onSeeAllEntries = onSeeAllEntries,
                     modifier = contentModifier
@@ -115,6 +128,8 @@ private fun DashboardContent(
 @Composable
 private fun DashboardSummary(
     state: DashboardUiState.Success,
+    quotesState: StockQuotesUiState,
+    onRefreshQuotes: () -> Unit,
     onOpenEntry: (Long) -> Unit,
     onSeeAllEntries: () -> Unit,
     modifier: Modifier = Modifier
@@ -177,6 +192,12 @@ private fun DashboardSummary(
             )
         }
 
+        if (state.emotionInsights.isNotEmpty()) {
+            EmotionInsightSection(insights = state.emotionInsights, highlight = state.emotionHighlight)
+        }
+
+        StockPricesSection(state = quotesState, onRefresh = onRefreshQuotes)
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
@@ -189,7 +210,11 @@ private fun DashboardSummary(
             TextButton(onClick = onSeeAllEntries) { Text("Lihat semua") }
         }
         state.recentEntries.forEach { entry ->
-            JournalEntryCard(entry = entry, onClick = { onOpenEntry(entry.id) })
+            JournalEntryCard(
+                entry = entry,
+                onClick = { onOpenEntry(entry.id) },
+                livePrice = state.livePrices[entry.stockCode]
+            )
         }
     }
 }
@@ -254,7 +279,20 @@ private fun StatCaption(text: String) {
 @Composable
 private fun PreviewDashboard(uiState: DashboardUiState) {
     JurnalTredingTheme {
-        DashboardContent(uiState, {}, {}, {}, {})
+        DashboardContent(
+            uiState = uiState,
+            quotesState = StockQuotesUiState.Success(
+                quotes = previewQuotes(),
+                fetchedAtMillis = System.currentTimeMillis(),
+                isStale = false,
+                isRefreshing = false
+            ),
+            onRetry = {},
+            onRefreshQuotes = {},
+            onAddEntry = {},
+            onOpenEntry = {},
+            onSeeAllEntries = {}
+        )
     }
 }
 
@@ -266,7 +304,9 @@ private fun DashboardPreview() {
         DashboardUiState.Success(
             userName = previewUser().name,
             stats = calculateStats(entries),
-            recentEntries = entries.sortedByDescending { it.buyDate }.take(3)
+            recentEntries = entries.sortedByDescending { it.buyDate }.take(3),
+            emotionInsights = calculateEmotionInsights(entries),
+            emotionHighlight = emotionHighlight(calculateEmotionInsights(entries))
         )
     )
 }

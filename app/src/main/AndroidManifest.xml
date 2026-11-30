@@ -2,6 +2,9 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Untuk mengambil harga saham terkini. -->
+    <uses-permission android:name="android.permission.INTERNET" />
+
     <application
         android:name=".JurnalApplication"
         android:allowBackup="true"

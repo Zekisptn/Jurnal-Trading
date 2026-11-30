@@ -5,18 +5,25 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.jurnaltreding.data.local.JournalEntry
 import com.example.jurnaltreding.data.repository.JournalRepository
+import com.example.jurnaltreding.data.repository.StockRepository
 import com.example.jurnaltreding.data.repository.UserRepository
 import com.example.jurnaltreding.ui.navigation.Routes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
 sealed interface JournalDetailUiState {
@@ -39,7 +46,8 @@ sealed interface JournalDetailUiState {
 class JournalDetailViewModel(
     savedStateHandle: SavedStateHandle,
     private val userRepository: UserRepository,
-    private val journalRepository: JournalRepository
+    private val journalRepository: JournalRepository,
+    private val stockRepository: StockRepository
 ) : ViewModel() {
 
     private val entryId: Long = checkNotNull(savedStateHandle[Routes.ARG_ENTRY_ID])
@@ -47,10 +55,29 @@ class JournalDetailViewModel(
     private val _uiState = MutableStateFlow<JournalDetailUiState>(JournalDetailUiState.Loading)
     val uiState: StateFlow<JournalDetailUiState> = _uiState.asStateFlow()
 
+    /** Kode saham jika catatan ini masih Open, selain itu null (tidak perlu harga terakhir). */
+    private val openStockCode: Flow<String?> = _uiState
+        .map { state ->
+            (state as? JournalDetailUiState.Success)?.entry?.takeIf { !it.isClosed }?.stockCode
+        }
+        .distinctUntilChanged()
+
+    /** Harga terakhir saham catatan Open ini, atau null jika Closed atau harganya belum tersedia. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val livePrice: StateFlow<Long?> = openStockCode
+        .flatMapLatest { code ->
+            if (code == null) flowOf(null) else stockRepository.latestPrices.map { it[code] }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     private var loadJob: Job? = null
 
     init {
         load()
+        // Ambil harga terakhir begitu diketahui catatan ini masih Open (gagal tidak mengganggu layar).
+        viewModelScope.launch {
+            openStockCode.filterNotNull().collect { code -> stockRepository.ensurePrices(setOf(code)) }
+        }
     }
 
     /** Memuat ulang catatan; dipakai juga oleh tombol "Coba lagi". */

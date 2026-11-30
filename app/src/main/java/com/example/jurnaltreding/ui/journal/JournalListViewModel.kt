@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.jurnaltreding.data.local.JournalEntry
 import com.example.jurnaltreding.data.repository.JournalRepository
+import com.example.jurnaltreding.data.repository.StockRepository
 import com.example.jurnaltreding.data.repository.UserRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
@@ -33,7 +34,9 @@ sealed interface JournalListContent {
      */
     data class Success(
         val entries: List<JournalEntry>,
-        val hasAnyEntry: Boolean
+        val hasAnyEntry: Boolean,
+        /** Harga terakhir per kode saham, dipakai untuk untung/rugi mengambang posisi Open. */
+        val livePrices: Map<String, Long> = emptyMap()
     ) : JournalListContent
 }
 
@@ -45,7 +48,8 @@ data class JournalListUiState(
 
 class JournalListViewModel(
     private val userRepository: UserRepository,
-    private val journalRepository: JournalRepository
+    private val journalRepository: JournalRepository,
+    private val stockRepository: StockRepository
 ) : ViewModel() {
 
     private sealed interface Source {
@@ -60,17 +64,21 @@ class JournalListViewModel(
     private var loadJob: Job? = null
 
     val uiState: StateFlow<JournalListUiState> =
-        combine(source, query, filter) { source, query, filter ->
+        combine(source, query, filter, stockRepository.latestPrices) { source, query, filter, prices ->
             JournalListUiState(
                 query = query,
                 filter = filter,
                 content = when (source) {
                     Source.Loading -> JournalListContent.Loading
                     Source.Error -> JournalListContent.Error("Gagal memuat catatan jurnal.")
-                    is Source.Loaded -> JournalListContent.Success(
-                        entries = source.entries.filter { it.matches(query, filter) },
-                        hasAnyEntry = source.entries.isNotEmpty()
-                    )
+                    is Source.Loaded -> {
+                        val shown = source.entries.filter { it.matches(query, filter) }
+                        JournalListContent.Success(
+                            entries = shown,
+                            hasAnyEntry = source.entries.isNotEmpty(),
+                            livePrices = prices.filterKeys { code -> shown.any { it.stockCode == code && !it.isClosed } }
+                        )
+                    }
                 }
             )
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), JournalListUiState())
@@ -90,7 +98,12 @@ class JournalListViewModel(
                     if (userId == null) flowOf(emptyList()) else journalRepository.observeEntries(userId)
                 }
                 .catch { source.value = Source.Error }
-                .collect { entries -> source.value = Source.Loaded(entries) }
+                .collect { entries ->
+                    source.value = Source.Loaded(entries)
+                    // Ambil harga terakhir untuk posisi Open; harga lama dipakai jika gagal.
+                    val openCodes = entries.filter { !it.isClosed }.map { it.stockCode }.toSet()
+                    launch { stockRepository.ensurePrices(openCodes) }
+                }
         }
     }
 

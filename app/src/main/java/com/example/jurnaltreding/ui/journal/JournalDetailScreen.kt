@@ -49,6 +49,8 @@ import com.example.jurnaltreding.ui.components.profitLossColor
 import com.example.jurnaltreding.ui.theme.JurnalTredingTheme
 import com.example.jurnaltreding.util.SHARES_PER_LOT
 import com.example.jurnaltreding.util.buyValue
+import com.example.jurnaltreding.util.floatingProfitLoss
+import com.example.jurnaltreding.util.floatingProfitLossFraction
 import com.example.jurnaltreding.util.formatDate
 import com.example.jurnaltreding.util.formatPercentSigned
 import com.example.jurnaltreding.util.formatRupiah
@@ -62,6 +64,7 @@ fun JournalDetailScreen(
     onEditEntry: (Long) -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val livePrice by viewModel.livePrice.collectAsStateWithLifecycle()
 
     LaunchedEffect(uiState) {
         if (uiState is JournalDetailUiState.Deleted) onNavigateBack()
@@ -69,6 +72,7 @@ fun JournalDetailScreen(
 
     JournalDetailContent(
         uiState = uiState,
+        livePrice = livePrice,
         onNavigateBack = onNavigateBack,
         onEditEntry = onEditEntry,
         onDelete = viewModel::delete,
@@ -80,6 +84,7 @@ fun JournalDetailScreen(
 @Composable
 private fun JournalDetailContent(
     uiState: JournalDetailUiState,
+    livePrice: Long?,
     onNavigateBack: () -> Unit,
     onEditEntry: (Long) -> Unit,
     onDelete: () -> Unit,
@@ -137,7 +142,7 @@ private fun JournalDetailContent(
                 if (uiState.isDeleting) {
                     LinearProgressIndicator(Modifier.fillMaxWidth())
                 }
-                EntryDetail(entry = uiState.entry, deleteError = uiState.deleteError)
+                EntryDetail(entry = uiState.entry, livePrice = livePrice, deleteError = uiState.deleteError)
             }
         }
     }
@@ -158,7 +163,7 @@ private fun JournalDetailContent(
 }
 
 @Composable
-private fun EntryDetail(entry: JournalEntry, deleteError: String?) {
+private fun EntryDetail(entry: JournalEntry, livePrice: Long?, deleteError: String?) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -193,6 +198,30 @@ private fun EntryDetail(entry: JournalEntry, deleteError: String?) {
                         color = profitLossColor(profitLoss)
                     )
                 }
+            }
+        }
+
+        val floating = livePrice?.let { entry.floatingProfitLoss(it) }
+        val floatingFraction = livePrice?.let { entry.floatingProfitLossFraction(it) }
+        if (livePrice != null && floating != null && floatingFraction != null) {
+            SectionCard(title = if (floating < 0) "Rugi mengambang" else "Untung mengambang") {
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.Bottom
+                ) {
+                    ProfitLossText(amount = floating, style = MaterialTheme.typography.headlineSmall)
+                    Text(
+                        text = formatPercentSigned(floatingFraction),
+                        style = MaterialTheme.typography.titleSmall,
+                        color = profitLossColor(floating)
+                    )
+                }
+                Text(
+                    text = "Berdasarkan harga terakhir ${formatRupiah(livePrice)}. Bisa tertunda ±15 menit, " +
+                        "dan belum menjadi hasil nyata sampai saham dijual.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
 
@@ -283,9 +312,9 @@ private fun DetailRow(label: String, value: String) {
 }
 
 @Composable
-private fun PreviewDetail(uiState: JournalDetailUiState) {
+private fun PreviewDetail(uiState: JournalDetailUiState, livePrice: Long? = null) {
     JurnalTredingTheme {
-        JournalDetailContent(uiState, {}, {}, {}, {})
+        JournalDetailContent(uiState, livePrice, {}, {}, {}, {})
     }
 }
 
@@ -299,6 +328,13 @@ private fun JournalDetailClosedPreview() {
 @Composable
 private fun JournalDetailOpenPreview() {
     PreviewDetail(JournalDetailUiState.Success(previewEntries()[2]))
+}
+
+@Preview(showBackground = true, heightDp = 900, name = "Open dengan untung mengambang")
+@Composable
+private fun JournalDetailOpenFloatingPreview() {
+    val entry = previewEntries()[2]
+    PreviewDetail(JournalDetailUiState.Success(entry), livePrice = entry.buyPrice + 250)
 }
 
 @Preview(showBackground = true, name = "Kosong")

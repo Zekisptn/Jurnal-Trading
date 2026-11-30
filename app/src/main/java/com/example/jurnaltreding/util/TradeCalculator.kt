@@ -22,6 +22,21 @@ fun JournalEntry.profitLossFraction(): Double? {
     return (sell - buyPrice).toDouble() / buyPrice
 }
 
+/**
+ * Untung/rugi mengambang (belum direalisasi) untuk posisi Open pada harga pasar [price]:
+ * (harga pasar − harga beli) × lot × 100. Null jika posisi sudah Closed.
+ */
+fun JournalEntry.floatingProfitLoss(price: Long): Long? {
+    if (isClosed) return null
+    return (price - buyPrice) * lots * SHARES_PER_LOT
+}
+
+/** Persentase untung/rugi mengambang terhadap harga beli. Null jika posisi sudah Closed. */
+fun JournalEntry.floatingProfitLossFraction(price: Long): Double? {
+    if (isClosed || buyPrice == 0L) return null
+    return (price - buyPrice).toDouble() / buyPrice
+}
+
 data class JournalStats(
     val totalEntries: Int,
     val openCount: Int,

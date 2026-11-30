@@ -92,6 +92,7 @@ private fun AppNavHost(isLoggedIn: Boolean) {
             composable(Routes.DASHBOARD) {
                 DashboardScreen(
                     viewModel = viewModel(factory = AppViewModelProvider.Factory),
+                    quotesViewModel = viewModel(factory = AppViewModelProvider.Factory),
                     onAddEntry = { navController.navigate(Routes.journalForm()) },
                     onOpenEntry = { id -> navController.navigate(Routes.journalDetail(id)) },
                     onSeeAllEntries = { navController.navigateToTopLevel(Routes.JOURNAL_LIST) }

@@ -23,7 +23,10 @@ import com.example.jurnaltreding.data.local.Emotion
 import com.example.jurnaltreding.data.local.JournalEntry
 import com.example.jurnaltreding.ui.theme.JurnalTredingTheme
 import com.example.jurnaltreding.ui.theme.tradingColors
+import com.example.jurnaltreding.util.floatingProfitLoss
+import com.example.jurnaltreding.util.floatingProfitLossFraction
 import com.example.jurnaltreding.util.formatDate
+import com.example.jurnaltreding.util.formatPercentSigned
 import com.example.jurnaltreding.util.formatRupiah
 import com.example.jurnaltreding.util.formatRupiahSigned
 import com.example.jurnaltreding.util.profitLoss
@@ -84,12 +87,17 @@ fun EmotionBadge(emotion: Emotion, modifier: Modifier = Modifier) {
     }
 }
 
-/** Ringkasan satu catatan jurnal; dipakai di Dashboard dan Daftar Jurnal. */
+/**
+ * Ringkasan satu catatan jurnal; dipakai di Dashboard dan Daftar Jurnal.
+ * [livePrice] (harga terakhir saham) hanya dipakai untuk posisi Open, untuk menampilkan
+ * untung/rugi mengambang.
+ */
 @Composable
 fun JournalEntryCard(
     entry: JournalEntry,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    livePrice: Long? = null
 ) {
     Card(
         onClick = onClick,
@@ -119,6 +127,26 @@ fun JournalEntryCard(
                 text = "${entry.lots} lot × ${formatRupiah(entry.buyPrice)}",
                 style = MaterialTheme.typography.bodyMedium
             )
+            val floating = livePrice?.let { entry.floatingProfitLoss(it) }
+            val floatingFraction = livePrice?.let { entry.floatingProfitLossFraction(it) }
+            if (livePrice != null && floating != null && floatingFraction != null) {
+                Spacer(Modifier.height(4.dp))
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = "Terakhir ${formatRupiah(livePrice)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(
+                        text = "${formatRupiahSigned(floating)} (${formatPercentSigned(floatingFraction)})",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = profitLossColor(floating)
+                    )
+                }
+            }
             Spacer(Modifier.height(8.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -148,6 +176,7 @@ private fun JournalEntryCardPreview() {
             JournalEntryCard(entry = samples[0], onClick = {})
             JournalEntryCard(entry = samples[1], onClick = {})
             JournalEntryCard(entry = samples[2], onClick = {})
+            JournalEntryCard(entry = samples[2], onClick = {}, livePrice = samples[2].buyPrice + 250)
         }
     }
 }

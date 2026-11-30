@@ -12,6 +12,7 @@ import kotlin.math.roundToInt
 
 private val localeId: Locale = Locale.forLanguageTag("id-ID")
 private val dateFormatter = DateTimeFormatter.ofPattern("d MMM yyyy", localeId)
+private val timeFormatter = DateTimeFormatter.ofPattern("HH.mm", localeId)
 
 private fun thousands(value: Long): String {
     val symbols = DecimalFormatSymbols(localeId).apply { groupingSeparator = '.' }
@@ -33,6 +34,10 @@ fun formatDate(date: LocalDate): String = date.format(dateFormatter)
 
 fun formatDate(epochMillis: Long): String =
     formatDate(Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).toLocalDate())
+
+/** Jam lokal dari epoch milidetik: "14.20" */
+fun formatTime(epochMillis: Long): String =
+    Instant.ofEpochMilli(epochMillis).atZone(ZoneId.systemDefault()).format(timeFormatter)
 
 /** 0.667 → "67%" */
 fun formatPercent(fraction: Double): String = "${(fraction * 100).roundToInt()}%"
