@@ -23,4 +23,8 @@ interface JournalDao {
 
     @Query("DELETE FROM journal_entries WHERE id = :entryId AND userId = :userId")
     suspend fun delete(userId: Long, entryId: Long)
+
+    /** Dipakai seeder data demo untuk mengganti catatan contoh tanpa menyentuh catatan buatan user. */
+    @Query("DELETE FROM journal_entries WHERE userId = :userId AND reason IN (:reasons)")
+    suspend fun deleteByReasons(userId: Long, reasons: List<String>)
 }
