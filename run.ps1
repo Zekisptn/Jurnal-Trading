@@ -98,7 +98,12 @@ if ($devices.Count -eq 0) {
     )
     $dns = if ($dnsList.Count -gt 0) { $dnsList -join "," } else { "8.8.8.8,1.1.1.1" }
     Write-Host "DNS emulator: $dns" -ForegroundColor DarkGray
-    Start-Process -FilePath $emulator -ArgumentList "-avd", $Avd, "-dns-server", $dns
+    # -no-snapshot-load/-save: selalu boot dingin dan jangan menyimpan snapshot. Snapshot yang
+    # tersimpan saat emulator sedang macet (layar hitam, tanpa fokus jendela) akan dimuat lagi
+    # dan menghidupkan kembali keadaan rusak yang sama.
+    # -gpu swiftshader_indirect: render lewat software. Mode GPU "auto" di laptop ini beberapa kali
+    # menghasilkan layar hitam walau aplikasi berjalan; render software lebih lambat tetapi stabil.
+    Start-Process -FilePath $emulator -ArgumentList "-avd", $Avd, "-dns-server", $dns, "-no-snapshot-load", "-no-snapshot-save", "-gpu", "swiftshader_indirect"
     & $adb wait-for-device
 
     $booted = $false
