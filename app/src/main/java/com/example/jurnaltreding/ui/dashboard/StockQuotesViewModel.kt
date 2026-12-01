@@ -1,5 +1,8 @@
 package com.example.jurnaltreding.ui.dashboard
 
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.jurnaltreding.data.remote.StockQuote
@@ -27,7 +30,8 @@ sealed interface StockQuotesUiState {
     ) : StockQuotesUiState
 }
 
-class StockQuotesViewModel(
+@HiltViewModel
+class StockQuotesViewModel @Inject constructor(
     private val stockRepository: StockRepository
 ) : ViewModel() {
 

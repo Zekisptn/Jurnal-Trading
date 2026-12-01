@@ -1,5 +1,8 @@
 package com.example.jurnaltreding.ui.journal
 
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.jurnaltreding.data.local.JournalEntry
@@ -46,7 +49,8 @@ data class JournalListUiState(
     val content: JournalListContent = JournalListContent.Loading
 )
 
-class JournalListViewModel(
+@HiltViewModel
+class JournalListViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val journalRepository: JournalRepository,
     private val stockRepository: StockRepository

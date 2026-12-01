@@ -1,5 +1,8 @@
 package com.example.jurnaltreding.ui.navigation
 
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.jurnaltreding.data.repository.UserRepository
@@ -16,7 +19,8 @@ enum class SessionState {
 }
 
 /** Mengamati sesi login supaya navigasi tahu harus menampilkan Login atau isi aplikasi. */
-class SessionViewModel(
+@HiltViewModel
+class SessionViewModel @Inject constructor(
     userRepository: UserRepository
 ) : ViewModel() {
 

@@ -1,5 +1,8 @@
 package com.example.jurnaltreding.ui.journal
 
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -43,7 +46,8 @@ sealed interface JournalDetailUiState {
     data object Deleted : JournalDetailUiState
 }
 
-class JournalDetailViewModel(
+@HiltViewModel
+class JournalDetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     private val userRepository: UserRepository,
     private val journalRepository: JournalRepository,

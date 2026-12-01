@@ -1,5 +1,8 @@
 package com.example.jurnaltreding.ui.dashboard
 
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.jurnaltreding.data.local.JournalEntry
@@ -41,7 +44,8 @@ sealed interface DashboardUiState {
     ) : DashboardUiState
 }
 
-class DashboardViewModel(
+@HiltViewModel
+class DashboardViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val journalRepository: JournalRepository,
     private val stockRepository: StockRepository

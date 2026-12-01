@@ -11,7 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
@@ -19,7 +19,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.example.jurnaltreding.ui.AppViewModelProvider
 import com.example.jurnaltreding.ui.auth.LoginScreen
 import com.example.jurnaltreding.ui.auth.RegisterScreen
 import com.example.jurnaltreding.ui.components.LoadingState
@@ -35,7 +34,7 @@ private val authRoutes = setOf(Routes.LOGIN, Routes.REGISTER)
 /** Akar UI: menunggu sesi terbaca, lalu menampilkan Login atau isi aplikasi. */
 @Composable
 fun JurnalApp() {
-    val sessionViewModel: SessionViewModel = viewModel(factory = AppViewModelProvider.Factory)
+    val sessionViewModel: SessionViewModel = hiltViewModel()
     val sessionState by sessionViewModel.sessionState.collectAsStateWithLifecycle()
 
     when (sessionState) {
@@ -76,7 +75,7 @@ private fun AppNavHost(isLoggedIn: Boolean) {
         ) {
             composable(Routes.LOGIN) {
                 LoginScreen(
-                    viewModel = viewModel(factory = AppViewModelProvider.Factory),
+                    viewModel = hiltViewModel(),
                     onNavigateToRegister = {
                         navController.navigate(Routes.REGISTER) { launchSingleTop = true }
                     }
@@ -84,15 +83,15 @@ private fun AppNavHost(isLoggedIn: Boolean) {
             }
             composable(Routes.REGISTER) {
                 RegisterScreen(
-                    viewModel = viewModel(factory = AppViewModelProvider.Factory),
+                    viewModel = hiltViewModel(),
                     onNavigateBack = { navController.popBackStack(Routes.LOGIN, inclusive = false) }
                 )
             }
 
             composable(Routes.DASHBOARD) {
                 DashboardScreen(
-                    viewModel = viewModel(factory = AppViewModelProvider.Factory),
-                    quotesViewModel = viewModel(factory = AppViewModelProvider.Factory),
+                    viewModel = hiltViewModel(),
+                    quotesViewModel = hiltViewModel(),
                     onAddEntry = { navController.navigate(Routes.journalForm()) },
                     onOpenEntry = { id -> navController.navigate(Routes.journalDetail(id)) },
                     onSeeAllEntries = { navController.navigateToTopLevel(Routes.JOURNAL_LIST) }
@@ -100,14 +99,14 @@ private fun AppNavHost(isLoggedIn: Boolean) {
             }
             composable(Routes.JOURNAL_LIST) {
                 JournalListScreen(
-                    viewModel = viewModel(factory = AppViewModelProvider.Factory),
+                    viewModel = hiltViewModel(),
                     onAddEntry = { navController.navigate(Routes.journalForm()) },
                     onOpenEntry = { id -> navController.navigate(Routes.journalDetail(id)) }
                 )
             }
             composable(Routes.PROFILE) {
                 ProfileScreen(
-                    viewModel = viewModel(factory = AppViewModelProvider.Factory),
+                    viewModel = hiltViewModel(),
                     onEditProfile = { navController.navigate(Routes.EDIT_PROFILE) }
                 )
             }
@@ -117,7 +116,7 @@ private fun AppNavHost(isLoggedIn: Boolean) {
                 arguments = listOf(navArgument(Routes.ARG_ENTRY_ID) { type = NavType.LongType })
             ) {
                 JournalDetailScreen(
-                    viewModel = viewModel(factory = AppViewModelProvider.Factory),
+                    viewModel = hiltViewModel(),
                     onNavigateBack = { navController.popBackStack() },
                     onEditEntry = { id -> navController.navigate(Routes.journalForm(id)) }
                 )
@@ -132,13 +131,13 @@ private fun AppNavHost(isLoggedIn: Boolean) {
                 )
             ) {
                 JournalFormScreen(
-                    viewModel = viewModel(factory = AppViewModelProvider.Factory),
+                    viewModel = hiltViewModel(),
                     onNavigateBack = { navController.popBackStack() }
                 )
             }
             composable(Routes.EDIT_PROFILE) {
                 EditProfileScreen(
-                    viewModel = viewModel(factory = AppViewModelProvider.Factory),
+                    viewModel = hiltViewModel(),
                     onNavigateBack = { navController.popBackStack() }
                 )
             }

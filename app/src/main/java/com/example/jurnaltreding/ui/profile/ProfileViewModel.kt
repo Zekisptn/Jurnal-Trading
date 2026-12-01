@@ -1,5 +1,8 @@
 package com.example.jurnaltreding.ui.profile
 
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.jurnaltreding.data.local.User
@@ -24,7 +27,8 @@ sealed interface ProfileUiState {
     ) : ProfileUiState
 }
 
-class ProfileViewModel(
+@HiltViewModel
+class ProfileViewModel @Inject constructor(
     private val userRepository: UserRepository
 ) : ViewModel() {
 
